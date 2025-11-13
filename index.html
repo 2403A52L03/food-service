@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FoodExpress Telangana — Complete</title>
+<style>
+:root{
+  --blue:#4169e1; --blue-dark:#27408b; --bg:linear-gradient(135deg,#4169e1,#27408b);
+  --card:rgba(255,255,255,0.92); --text:#111; --nav:#1d2c78; --accent:#ffcc00; --shadow:0 8px 30px rgba(0,0,0,0.2);
+}
+[data-theme="dark"]{
+  --bg:linear-gradient(135deg,#0b1220,#000814);
+  --card:rgba(8,12,20,0.6); --text:#e6eef6; --nav:#000814; --accent:#ffb86b; --shadow:0 8px 30px rgba(255,255,255,0.04);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter, Arial, sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:20px;text-align:center;background:rgba(0,0,0,0.18);backdrop-filter:blur(6px);color:#fff}
+nav{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:var(--nav);color:#fff;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;margin-right:12px;font-weight:700}
+.container{max-width:1200px;margin:18px auto;padding:0 16px}
+.grid{display:grid;grid-template-columns:1fr 320px;gap:18px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card,.restaurant{background:var(--card);padding:14px;border-radius:12px;backdrop-filter:blur(8px);box-shadow:var(--shadow)}
+[data-theme="dark"] .card,[data-theme="dark"] .restaurant{color:var(--text)}
+.restaurant img{width:100%;height:160px;object-fit:cover;border-radius:10px;margin-bottom:10px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.controls input,.controls select{padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.08);min-width:160px}
+button{background:var(--accent);border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+.map-popup{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:9999}
+.map-popup .box{width:92%;max-width:720px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.5)}
+.map-popup iframe{width:100%;height:420px;border:0}
+.map-popup .close{display:block;padding:10px;background:#ff4757;color:#fff;text-align:center;border:none;cursor:pointer}
+.auth-box{max-width:420px;margin:18px auto;padding:14px;border-radius:10px}
+.auth-box input,textarea{width:100%;padding:10px;margin-top:8px;border-radius:8px;border:1px solid #ddd}
+.hidden{display:none}
+.review-card{background:var(--card);padding:10px;border-radius:8px;margin-bottom:10px}
+#starRating span{font-size:26px;cursor:pointer;margin-right:6px;color:gray}
+#starRating span.active{color:gold}
+footer{text-align:center;padding:12px;color:#fff;margin-top:18px;background:rgba(0,0,0,0.18)}
+.small{font-size:0.9rem;color:rgba(0,0,0,0.6)}
+[data-theme="dark"] .small{color:rgba(230,238,246,0.7)}
+</style>
+</head>
+<body data-theme="light">
+
+<header>
+  <h1>🍽 FoodExpress Telangana</h1>
+  <p style="margin:4px 0 0;color:#fff;opacity:0.95">30 Restaurants • Maps per restaurant • Cart • Login • Ratings • Orders</p>
+</header>
+
+<nav>
+  <div>
+    <a href="#" onclick="showSection('restaurants')">Restaurants</a>
+    <a href="#" onclick="showSection('cart')">Cart</a>
+    <a href="#" onclick="showSection('orderHistory')">Order History</a>
+    <a href="#" onclick="showSection('reviews')">Reviews</a>
+    <a href="#" onclick="showSection('profile')">Profile</a>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <a href="#" onclick="showSection('login')">Login</a>
+    <a href="#" onclick="showSection('signup')">Signup</a>
+    <label style="display:flex;align-items:center;gap:6px;color:#fff">Dark
+      <input id="darkMode" type="checkbox" style="width:20px;height:20px">
+    </label>
+  </div>
+</nav>
+
+<!-- map popup -->
+<div id="mapPopup" class="map-popup" onclick="closeMap(event)">
+  <div class="box" role="dialog" onclick="event.stopPropagation()">
+    <iframe id="mapFrame" loading="lazy" referrerpolicy="no-referrer"></iframe>
+    <button class="close" onclick="closeMap()">Close</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="grid">
+
+    <!-- LEFT: restaurants -->
+    <section id="restaurants"></section>
+
+    <!-- RIGHT: cart & favs -->
+    <aside>
+      <div id="cart" class="card hidden">
+        <h3>🛒 Cart</h3>
+        <div id="cartItems" style="margin-top:8px"></div>
+        <h3 id="cartTotal" style="margin-top:10px"></h3>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button onclick="checkout()">Checkout</button>
+          <button onclick="clearCart()" style="background:#ef5350">Clear</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h4>❤️ Favorites</h4>
+        <div id="favList" class="small">No favorites yet</div>
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="auth-box card hidden">
+  <h3>Login</h3>
+  <input id="loginEmail" placeholder="Email">
+  <input id="loginPass" type="password" placeholder="Password">
+  <button style="margin-top:10px" onclick="doLogin()">Login</button>
+  <p class="small" style="margin-top:8px">New? <a href="#" onclick="showSection('signup')">Create account</a></p>
+</div>
+
+<!-- SIGNUP -->
+<div id="signup" class="auth-box card hidden">
+  <h3>Create Account</h3>
+  <input id="signupName" placeholder="Full name">
+  <input id="signupEmail" placeholder="Email">
+  <input id="signupPass" type="password" placeholder="Password">
+  <button style="margin-top:10px" onclick="doSignup()">Signup</button>
+</div>
+
+<!-- PROFILE -->
+<div id="profile" class="auth-box card hidden">
+  <h3>Profile</h3>
+  <div id="profileData" class="small"></div>
+</div>
+
+<!-- ORDER HISTORY -->
+<div id="orderHistory" class="auth-box card hidden">
+  <h3>Order History</h3>
+  <div id="orderList" class="small"></div>
+</div>
+
+<!-- REVIEWS -->
+<div id="reviews" class="auth-box card hidden">
+  <h3>Ratings & Reviews</h3>
+  <label class="small">Select restaurant</label>
+  <select id="reviewSelect" style="width:100%;padding:8px;border-radius:8px;margin-top:8px"></select>
+
+  <div style="margin-top:10px">
+    <div id="starRating" style="margin-bottom:8px">
+      <span onclick="rate(1)">⭐</span><span onclick="rate(2)">⭐</span><span onclick="rate(3)">⭐</span><span onclick="rate(4)">⭐</span><span onclick="rate(5)">⭐</span>
+    </div>
+    <textarea id="reviewText" placeholder="Write your review..." style="width:100%;height:80px;border-radius:8px;padding:8px"></textarea>
+    <button style="margin-top:8px" onclick="submitReview()">Submit Review</button>
+  </div>
+
+  <hr>
+  <h4>Reviews</h4>
+  <div id="reviewDisplay" class="small"></div>
+</div>
+
+<footer>© 2025 FoodExpress Telangana — All rights reserved</footer>
+
+<script>
+/* ----------------- DATA: 30 RESTAURANTS ----------------- */
+/* Each restaurant: name, image, map (google embed q=...&output=embed), menu (items) */
+const restaurants = [
+  { name:"Paradise Biryani – Secunderabad",
+    image:"https://images.unsplash.com/photo-1600891964599-f61ba0e24092?w=800&q=60",
+    map:"https://www.google.com/maps?q=Paradise+Biryani+Secunderabad&output=embed",
+    menu:[{item:"Hyderabadi Chicken Biryani",price:220},{item:"Mutton Dum Biryani",price:300},{item:"Double Ka Meetha",price:90}] },
+  { name:"Bawarchi – RTC X Roads",
+    image:"https://images.unsplash.com/photo-1551782450-a2132b4ba21d?w=800&q=60",
+    map:"https://www.google.com/maps?q=Bawarchi+RTC+X+Roads+Hyderabad&output=embed",
+    menu:[{item:"Chicken Fry Biryani",price:240},{item:"Mutton Biryani",price:290},{item:"Chicken 65",price:160}] },
+  { name:"Shah Ghouse Café – Charminar",
+    image:"https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&q=60",
+    map:"https://www.google.com/maps?q=Shah+Ghouse+Charminar&output=embed",
+    menu:[{item:"Irani Chai",price:30},{item:"Chicken Haleem",price:180},{item:"Mutton Haleem",price:260}] },
+  { name:"Hotel Shadab – Charminar",
+    image:"https://images.unsplash.com/photo-1565958011705-44e211f19e36?w=800&q=60",
+    map:"https://www.google.com/maps?q=Hotel+Shadab+Charminar&output=embed",
+    menu:[{item:"Mutton Kheema",price:150},{item:"Dum Biryani",price:230},{item:"Chai",price:20}] },
+  { name:"Pista House – Nampally",
+    image:"https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=60",
+    map:"https://www.google.com/maps?q=Pista+House+Hyderabad&output=embed",
+    menu:[{item:"Chicken Haleem",price:200},{item:"Mutton Haleem",price:250},{item:"Mutton Biryani",price:260}] },
+  { name:"Kritunga – Rayalaseema Ruchulu",
+    image:"https://images.unsplash.com/photo-1589307003873-90aaca3f0f7e?w=800&q=60",
+    map:"https://www.google.com/maps?q=Kritunga+Hyderabad&output=embed",
+    menu:[{item:"Natukodi Pulusu",price:200},{item:"Ragi Sangati",price:150},{item:"Chicken Fry",price:180}] },
+  { name:"Cafe Niloufer – Lakdikapul",
+    image:"https://images.unsplash.com/photo-1551218808-94e220e084d2?w=800&q=60",
+    map:"https://www.google.com/maps?q=Cafe+Niloufer+Hyderabad&output=embed",
+    menu:[{item:"Osmania Biscuits",price:45},{item:"Irani Chai",price:30},{item:"Cream Bun",price:35}] },
+  { name:"Chutneys – Banjara Hills",
+    image:"https://images.unsplash.com/photo-1598514983071-8ce5d002f2ac?w=800&q=60",
+    map:"https://www.google.com/maps?q=Chutneys+Banjara+Hills&output=embed",
+    menu:[{item:"Idli (6 types)",price:120},{item:"Masala Dosa",price:120},{item:"Poori Bhaji",price:110}] },
+  { name:"Minerva Coffee Shop – Himayatnagar",
+    image:"https://images.unsplash.com/photo-1604147706283-d7119b5f7447?w=800&q=60",
+    map:"https://www.google.com/maps?q=Minerva+Coffee+Shop+Hyderabad&output=embed",
+    menu:[{item:"Idli Vada",price:80},{item:"Ghee Dosa",price:110},{item:"Veg Meals",price:140}] },
+  { name:"Mehfil – Ameerpet",
+    image:"https://images.unsplash.com/photo-1604908177522-3c7e948b2771?w=800&q=60",
+    map:"https://www.google.com/maps?q=Mehfil+Hyderabad&output=embed",
+    menu:[{item:"Veg Biryani",price:150},{item:"Chicken Biryani",price:190},{item:"Paneer 65",price:160}] },
+  { name:"Alpha Hotel – Secunderabad",
+    image:"https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=60",
+    map:"https://www.google.com/maps?q=Alpha+Hotel+Secunderabad&output=embed",
+    menu:[{item:"Mutton Curry",price:190},{item:"Chicken Curry",price:150},{item:"Tawa Paratha",price:25}] },
+  { name:"Green Bawarchi – Kukatpally",
+    image:"https://images.unsplash.com/photo-1551782450-a2132b4ba21d?w=800&q=60",
+    map:"https://www.google.com/maps?q=Bawarchi+Kukatpally&output=embed",
+    menu:[{item:"Chicken Piece Biryani",price:200},{item:"Paneer Biryani",price:180},{item:"Chicken Manchurian",price:160}] },
+  { name:"Ram Ki Bandi – Nampally",
+    image:"https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&q=60",
+    map:"https://www.google.com/maps?q=Ram+Ki+Bandi+Nampally&output=embed",
+    menu:[{item:"Butter Dosa",price:70},{item:"Cheese Dosa",price:95},{item:"Masala Dosa",price:85}] },
+  { name:"Sai Teja Tiffins – Kukatpally",
+    image:"https://images.unsplash.com/photo-1551218808-94e220e084d2?w=800&q=60",
+    map:"https://www.google.com/maps?q=Sai+Teja+Tiffins+Kukatpally&output=embed",
+    menu:[{item:"Idli",price:40},{item:"Wada",price:40},{item:"Plain Dosa",price:55}] },
+  { name:"Agra Sweets – Dilsukhnagar",
+    image:"https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=60",
+    map:"https://www.google.com/maps?q=Agra+Sweets+Dilsukhnagar&output=embed",
+    menu:[{item:"Gulab Jamun",price:30},{item:"Rasmalai",price:45},{item:"Samosa",price:25}] },
+  { name:"Biryani House – Tarnaka",
+    image:"https://images.unsplash.com/photo-1565958011705-44e211f19e36?w=800&q=60",
+    map:"https://www.google.com/maps?q=Biryani+House+Tarnaka&output=embed",
+    menu:[{item:"Spicy Chicken Biryani",price:210},{item:"Egg Biryani",price:120},{item:"Veg Biryani",price:130}] },
+  { name:"The Spicy Venue – Warangal",
+    image:"https://images.unsplash.com/photo-1528731708534-816fe59f90ff?w=800&q=60",
+    map:"https://www.google.com/maps?q=Warangal+restaurants&output=embed",
+    menu:[{item:"Mutton Biryani",price:250},{item:"Chicken Curry",price:160},{item:"Fish Fry",price:180}] },
+  { name:"Karim's Bites – Karimnagar",
+    image:"https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=800&q=60",
+    map:"https://www.google.com/maps?q=Karimnagar+restaurants&output=embed",
+    menu:[{item:"Mutton Biryani",price:240},{item:"Chicken 65",price:150},{item:"Dosa",price:80}] },
+  { name:"Nizam's Dine – Nizamabad",
+    image:"https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?w=800&q=60",
+    map:"https://www.google.com/maps?q=Nizamabad+restaurants&output=embed",
+    menu:[{item:"Biryani",price:220},{item:"Kofta Curry",price:160},{item:"Naan",price:25}] },
+  { name:"Khammam Spice Hub – Khammam",
+    image:"https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=60",
+    map:"https://www.google.com/maps?q=Khammam+restaurants&output=embed",
+    menu:[{item:"Mutton Biryani",price:240},{item:"Chicken Roast",price:170},{item:"Veg Curry",price:120}] },
+  { name:"Nalgonda Flavors – Nalgonda",
+    image:"https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=60",
+    map:"https://www.google.com/maps?q=Nalgonda+restaurants&output=embed",
+    menu:[{item:"Chicken Biryani",price:200},{item:"Veg Meals",price:120},{item:"Paneer Butter Masala",price:170}] },
+  { name:"Siddipet Sweets & Snacks – Siddipet",
+    image:"https://images.unsplash.com/photo-1512058564366-c9e3b6a0a4b2?w=800&q=60",
+    map:"https://www.google.com/maps?q=Siddipet+restaurants&output=embed",
+    menu:[{item:"Samosa",price:25},{item:"Chole Bhature",price:110},{item:"Jalebi",price:50}] },
+  { name:"Adilabad Spices – Adilabad",
+    image:"https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800&q=60",
+    map:"https://www.google.com/maps?q=Adilabad+restaurants&output=embed",
+    menu:[{item:"Mutton Biryani",price:230},{item:"Chicken Sukka",price:180},{item:"Veg Thali",price:130}] },
+  { name:"Banjara Snacks – Banjara Hills",
+    image:"https://images.unsplash.com/photo-1569058241014-7d7b5a9ca50b?w=800&q=60",
+    map:"https://www.google.com/maps?q=Banjara+Hills+restaurants&output=embed",
+    menu:[{item:"Chicken 65",price:150},{item:"Veg Cutlet",price:60},{item:"Paneer Tikka",price:180}] },
+  { name:"Street Biryani – Jubilee Hills",
+    image:"https://images.unsplash.com/photo-1543353071-087092ec393b?w=800&q=60",
+    map:"https://www.google.com/maps?q=Jubilee+Hills+restaurants&output=embed",
+    menu:[{item:"Hyderabadi Biryani",price:260},{item:"Egg Roll",price:90},{item:"Chicken Kebab",price:170}] },
+  { name:"Royal Meals – Secunderabad",
+    image:"https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=60",
+    map:"https://www.google.com/maps?q=Royal+Meals+Secunderabad&output=embed",
+    menu:[{item:"Mutton Curry",price:200},{item:"Ghee Rice",price:120},{item:"Veg Korma",price:140}] },
+  { name:"Spice Junction – Koti",
+    image:"https://images.unsplash.com/photo-1551218808-94e220e084d2?w=800&q=60",
+    map:"https://www.google.com/maps?q=Spice+Junction+Koti&output=embed",
+    menu:[{item:"Chicken Fry Biryani",price:210},{item:"Veg Biryani",price:130},{item:"Gulab Jamun",price:40}] },
+  { name:"Cafe Hyderabad – Necklace Road",
+    image:"https://images.unsplash.com/photo-1512058564366-c9e3b6a0a4b2?w=800&q=60",
+    map:"https://www.google.com/maps?q=Necklace+Road+Hyderabad+cafes&output=embed",
+    menu:[{item:"Coffee & Bun",price:90},{item:"Sandwich",price:140},{item:"Pasta",price:180}] },
+  { name:"Tasty Dosas – Secunderabad",
+    image:"https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=60",
+    map:"https://www.google.com/maps?q=Tasty+Dosas+Secunderabad&output=embed",
+    menu:[{item:"Masala Dosa",price:90},{item:"Plain Dosa",price:60},{item:"Onion Rava Dosa",price:120}] }
+];
+/* ----------------- STORAGE KEYS ----------------- */
+const LS = {
+  USERS: "fx_users_v1",
+  CURUSER: "fx_curuser_v1",
+  ORDERS: "fx_orders_v1",
+  REVIEWS: "fx_reviews_v1",
+  FAV: "fx_fav_v1"
+};
+/* ----------------- APP STATE ----------------- */
+let users = JSON.parse(localStorage.getItem(LS.USERS) || "[]");
+let currentUser = JSON.parse(localStorage.getItem(LS.CURUSER) || "null");
+let orderHistory = JSON.parse(localStorage.getItem(LS.ORDERS) || "[]");
+let reviews = JSON.parse(localStorage.getItem(LS.REVIEWS) || "{}");
+let favorites = JSON.parse(localStorage.getItem(LS.FAV) || "{}");
+let cart = []; // { item, price, qty }
+
+/* ----------------- UTIL: show/hide sections ----------------- */
+function hideAllSections(){
+  document.querySelectorAll("section,#cart,#login,#signup,#profile,#orderHistory,#reviews").forEach(el=>el.classList.add("hidden"));
+}
+function showSection(id){
+  hideAllSections();
+  const el = document.getElementById(id);
+  if(el) el.classList.remove("hidden");
+  if(id==="cart") renderCart();
+  if(id==="profile") renderProfile();
+  if(id==="orderHistory") renderOrderHistory();
+  if(id==="reviews"){ loadReviewOptions(); displayReviews(); }
+}
+/* ----------------- RENDER RESTAURANTS ----------------- */
+function renderRestaurants(){
+  const container = document.getElementById("restaurants");
+  container.innerHTML = "";
+  restaurants.forEach((r, idx) => {
+    const favMark = favorites[r.name] ? "♥" : "♡";
+    const avgRating = computeAvgRating(idx);
+    const ratingText = avgRating ? ` • ⭐ ${avgRating}` : "";
+    const card = document.createElement("div");
+    card.className = "restaurant";
+    card.innerHTML = `
+      <img src="${r.image}" alt="${r.name}">
+      <h3 style="margin:6px 0">${r.name} <span class="small">${ratingText}</span></h3>
+      <p class="small"><strong>Menu:</strong></p>
+      <ul class="small">${r.menu.map(m=>`<li>${m.item} — ₹${m.price}</li>`).join("")}</ul>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button onclick="openMap(${idx})">📍 View Location</button>
+        <button onclick="addRestaurantToCart(${idx})">Add All Menu</button>
+        <button onclick="toggleFav(${idx})" style="background:#fff;color:#000;border:1px solid #ddd">${favMark}</button>
+        <button onclick="openReviewBox(${idx})" style="background:#f0f0f0;color:#000">Rate</button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+renderRestaurants();
+
+/* ----------------- MAP POPUP ----------------- */
+function openMap(idx){
+  const url = restaurants[idx].map;
+  document.getElementById("mapFrame").src = url;
+  document.getElementById("mapPopup").style.display = "flex";
+}
+function closeMap(e){
+  if(e && e.target && e.target.classList && e.target.classList.contains('close')){ /* clicked close btn */ }
+  document.getElementById("mapFrame").src = "";
+  document.getElementById("mapPopup").style.display = "none";
+}
+
+/* ----------------- FAVORITES ----------------- */
+function toggleFav(idx){
+  const key = restaurants[idx].name;
+  if(favorites[key]) delete favorites[key];
+  else favorites[key]=true;
+  localStorage.setItem(LS.FAV, JSON.stringify(favorites));
+  renderFavList();
+  renderRestaurants();
+}
+function renderFavList(){
+  const el = document.getElementById("favList");
+  const keys = Object.keys(favorites);
+  if(!keys.length){ el.innerHTML = "No favorites yet"; return; }
+  el.innerHTML = keys.map(k=>`<div style="margin-bottom:6px">${k}</div>`).join("");
+}
+renderFavList();
+
+/* ----------------- CART ----------------- */
+function addRestaurantToCart(idx){
+  const r = restaurants[idx];
+  r.menu.forEach(m=>{
+    const found = cart.find(x=>x.item===m.item);
+    if(found) found.qty += 1;
+    else cart.push({item:m.item,price:m.price,qty:1});
+  });
+  alert(r.name + " menu added to cart.");
+  showSection('cart'); renderCart();
+}
+function renderCart(){
+  const el = document.getElementById("cartItems");
+  const totalEl = document.getElementById("cartTotal");
+  el.innerHTML = "";
+  if(cart.length===0){ el.innerHTML="<p class='small'>Cart is empty.</p>"; totalEl.innerText=""; return; }
+  let total=0;
+  cart.forEach((c,i)=>{
+    total += c.qty * c.price;
+    const div = document.createElement("div");
+    div.className = "small";
+    div.style.marginBottom = "8px";
+    div.innerHTML = `<strong>${c.item}</strong> — ₹${c.price} × ${c.qty}
+      <br>
+      <button onclick="changeQty(${i},1)">+</button>
+      <button onclick="changeQty(${i},-1)">-</button>
+      <button onclick="removeCartItem(${i})" style="background:#ef5350;color:#fff;margin-left:8px">Remove</button>`;
+    el.appendChild(div);
+  });
+  totalEl.innerText = "Total: ₹" + total;
+}
+function changeQty(i,delta){
+  cart[i].qty += delta;
+  if(cart[i].qty<=0) cart.splice(i,1);
+  renderCart();
+}
+function removeCartItem(i){ cart.splice(i,1); renderCart(); }
+function clearCart(){ cart=[]; renderCart(); }
+
+/* ----------------- CHECKOUT & ORDERS ----------------- */
+function checkout(){
+  if(!currentUser){ alert("Please login to checkout."); showSection('login'); return; }
+  if(cart.length===0){ alert("Cart is empty."); return; }
+  const name = prompt("Enter name for delivery:", currentUser ? currentUser.name : "");
+  if(!name) return alert("Name required.");
+  const address = prompt("Enter delivery address:");
+  if(!address) return alert("Address required.");
+  const total = cart.reduce((s,c)=>s + c.qty*c.price, 0);
+  const order = { id: "ORD"+Date.now(), user: currentUser.email, name, address, items: JSON.parse(JSON.stringify(cart)), total, time: new Date().toLocaleString() };
+  orderHistory.push(order);
+  localStorage.setItem(LS.ORDERS, JSON.stringify(orderHistory));
+  cart = []; renderCart();
+  alert("Order placed! Order ID: " + order.id);
+}
+
+/* ----------------- ORDER HISTORY ----------------- */
+function renderOrderHistory(){
+  const list = document.getElementById("orderList");
+  orderHistory = JSON.parse(localStorage.getItem(LS.ORDERS) || "[]");
+  list.innerHTML = "";
+  if(orderHistory.length===0) { list.innerHTML = "<p class='small'>No past orders.</p>"; return;}
+  orderHistory.slice().reverse().forEach(o=>{
+    const el = document.createElement("div");
+    el.className = "review-card";
+    el.innerHTML = `<strong>Order ${o.id}</strong> • ${o.time}<br>
+      <strong>Name:</strong> ${o.name} • <strong>Address:</strong> ${o.address}<br>
+      <strong>Total:</strong> ₹${o.total}
+      <ul>${o.items.map(it=>`<li>${it.item} × ${it.qty} — ₹${it.price*it.qty}</li>`).join("")}</ul>`;
+    list.appendChild(el);
+  });
+}
+
+/* ----------------- LOGIN / SIGNUP ----------------- */
+function doSignup(){
+  const name = document.getElementById("signupName").value.trim();
+  const email = document.getElementById("signupEmail").value.trim().toLowerCase();
+  const pass = document.getElementById("signupPass").value;
+  if(!name||!email||!pass) return alert("Fill all fields.");
+  users = JSON.parse(localStorage.getItem(LS.USERS) || "[]");
+  if(users.find(u=>u.email===email)) return alert("Email already registered.");
+  users.push({name,email,pass});
+  localStorage.setItem(LS.USERS, JSON.stringify(users));
+  alert("Account created. Please login.");
+  document.getElementById("signupName").value="";document.getElementById("signupEmail").value="";document.getElementById("signupPass").value="";
+  showSection('login');
+}
+function doLogin(){
+  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+  const pass = document.getElementById("loginPass").value;
+  users = JSON.parse(localStorage.getItem(LS.USERS) || "[]");
+  const user = users.find(u=>u.email===email && u.pass===pass);
+  if(!user) return alert("Wrong credentials.");
+  currentUser = {name:user.name,email:user.email};
+  localStorage.setItem(LS.CURUSER, JSON.stringify(currentUser));
+  alert("Welcome, " + currentUser.name);
+  document.getElementById("loginEmail").value="";document.getElementById("loginPass").value="";
+  showSection('restaurants'); renderProfile();
+}
+function renderProfile(){
+  const el = document.getElementById("profileData");
+  currentUser = JSON.parse(localStorage.getItem(LS.CURUSER) || "null");
+  if(!currentUser) { el.innerHTML = "<p class='small'>Not logged in.</p>"; return; }
+  el.innerHTML = `<p class="small"><strong>Name:</strong> ${currentUser.name}<br><strong>Email:</strong> ${currentUser.email}</p>
+    <button onclick="logout()" style="background:#ef5350;color:#fff">Logout</button>`;
+}
+function logout(){ localStorage.removeItem(LS.CURUSER); currentUser = null; alert("Logged out."); showSection('restaurants'); renderProfile(); }
+
+/* ----------------- REVIEWS & RATINGS ----------------- */
+function loadReviewOptions(){
+  const sel = document.getElementById("reviewSelect");
+  sel.innerHTML = restaurants.map((r,i)=>`<option value="${i}">${r.name}</option>`).join("");
+}
+let selectedRating = 0;
+function rate(n){ selectedRating = n; document.querySelectorAll("#starRating span").forEach((s,i)=>s.classList.toggle('active', i < n)); }
+function submitReview(){
+  if(!currentUser){ alert("Please login to submit review."); showSection('login'); return; }
+  const idx = document.getElementById("reviewSelect").value;
+  const text = document.getElementById("reviewText").value.trim();
+  if(selectedRating===0) return alert("Select rating.");
+  reviews = JSON.parse(localStorage.getItem(LS.REVIEWS) || "{}");
+  if(!reviews[idx]) reviews[idx] = [];
+  reviews[idx].push({ user: currentUser.email, name: currentUser.name, rating: selectedRating, text, time: new Date().toLocaleString() });
+  localStorage.setItem(LS.REVIEWS, JSON.stringify(reviews));
+  document.getElementById("reviewText").value=""; selectedRating=0; document.querySelectorAll("#starRating span").forEach(s=>s.classList.remove('active'));
+  alert("Thanks for your review!");
+  displayReviews();
+  renderRestaurants(); // refresh avg ratings display
+}
+function displayReviews(){
+  const idx = document.getElementById("reviewSelect").value;
+  reviews = JSON.parse(localStorage.getItem(LS.REVIEWS) || "{}");
+  const list = reviews[idx] || [];
+  const box = document.getElementById("reviewDisplay");
+  if(list.length===0) { box.innerHTML = "<p class='small'>No reviews yet.</p>"; return; }
+  box.innerHTML = list.slice().reverse().map(r=>`<div class="review-card"><strong>${r.name}</strong> • ⭐ ${r.rating}<br>${r.text||""}<br><small>${r.time}</small></div>`).join("");
+}
+/* compute average rating for restaurant index */
+function computeAvgRating(idx){
+  reviews = JSON.parse(localStorage.getItem(LS.REVIEWS) || "{}");
+  const list = reviews[idx] || [];
+  if(!list.length) return null;
+  const avg = list.reduce((s,r)=>s + Number(r.rating || 0), 0)/list.length;
+  return avg.toFixed(1);
+}
+function openReviewBox(idx){
+  showSection('reviews');
+  document.getElementById("reviewSelect").value = idx;
+  displayReviews();
+}
+
+/* ----------------- DARK MODE ----------------- */
+document.getElementById("darkMode").addEventListener("change", function(){
+  document.body.setAttribute("data-theme", this.checked ? "dark" : "light");
+});
+
+/* ----------------- BOOTSTRAP / INIT ----------------- */
+function boot(){
+  users = JSON.parse(localStorage.getItem(LS.USERS) || "[]");
+  currentUser = JSON.parse(localStorage.getItem(LS.CURUSER) || "null");
+  orderHistory = JSON.parse(localStorage.getItem(LS.ORDERS) || "[]");
+  reviews = JSON.parse(localStorage.getItem(LS.REVIEWS) || "{}");
+  favorites = JSON.parse(localStorage.getItem(LS.FAV) || "{}");
+  renderFavList(); renderRestaurants(); renderProfile(); loadReviewOptions();
+  // show restaurants by default
+  showSection('restaurants');
+}
+boot();
+</script>
+</body>
+</html>
